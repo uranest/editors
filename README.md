@@ -1,0 +1,88 @@
+<p align="center">
+  <img src="icons/ura-icon.png" width="96" alt="Ura">
+</p>
+
+<h1 align="center">Ura for VS Code / Cursor</h1>
+
+<p align="center">
+  Editor support for the <a href="https://github.com/uranest/ura">Ura</a> language.<br>
+  Highlighting, formatting, navigation, compiler diagnostics, run and build.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.0.1-2F74E8" alt="version 0.0.1">
+  <img src="https://img.shields.io/badge/vscode-%5E1.95-555" alt="vscode">
+  <img src="https://img.shields.io/badge/license-MIT-2F74E8" alt="MIT">
+</p>
+
+```
+  .ura
+    ├── grammar + snippets
+    ├── completion / hover / rename
+    ├── diagnostics from the real ura compiler
+    └── Run / Build
+```
+
+## Features
+
+| Area | What you get |
+|---|---|
+| Highlighting | keywords, types, structs, strings, numbers, comments, semantic tokens |
+| Format | 4-space indent, safe around strings and comments |
+| Completion | keywords, types, functions, fields after `x.` |
+| Hover / signature | fn and method signatures, struct fields, variable types |
+| Navigation | definition, references, rename, outline, workspace symbols |
+| Imports | follow `use "…"` and `use "@/…"` |
+| Diagnostics | `ura` on open and on save |
+| Commands | Run File, Build File |
+
+## Install
+
+1. Install the [Ura compiler](https://github.com/uranest/ura) and put `ura` on `PATH`.
+2. Build and install this extension:
+
+```
+make
+make install
+```
+
+Reload the editor after install.
+
+## Settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ura.compilerPath` | `""` | Compiler path. Empty: `<workspace>/bin/ura` if it exists, else `ura` on `PATH`. |
+| `ura.lint.enable` | `true` | Compiler diagnostics on open/save. |
+
+`.ura` files use this extension as the default formatter, with format on save.
+
+## Develop
+
+```
+npm install
+npm run build
+npm test
+make lint
+make test-e2e
+```
+
+## Architecture
+
+A language client starts a language server. Language logic lives in the server.
+
+```
+client/src/          VS Code process: start server, register commands
+server/src/          LSP process
+    server.ts        wire services and features
+    services/        workspace, config, logger, compiler
+    features/        one LSP request per file
+    core/            language: parser, format, symbols, lock, project
+syntaxes/  snippets/  language-configuration.json  icons/
+```
+
+`core` does not import VS Code, LSP, or the file system. Features do not import each other.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
