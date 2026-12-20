@@ -98,6 +98,15 @@ export interface ModuleInfo {
     bodyEnd: number;
 }
 
+// `type Status = Promise<i32>`
+export interface AliasInfo {
+    name: string;
+    type: string;
+    line: number;
+    character: number;
+    module?: string;
+}
+
 export interface Analysis {
     lines: string[];
     functions: FunctionInfo[];
@@ -106,6 +115,7 @@ export interface Analysis {
     structs: StructInfo[];
     enums: EnumInfo[];
     modules: ModuleInfo[];
+    aliases: AliasInfo[];
 }
 
 // Where a name is written: one line, `length` characters from `start`.
@@ -136,6 +146,11 @@ export interface ImportedModule {
     module: ModuleInfo;
 }
 
+export interface ImportedAlias {
+    file: string;
+    alias: AliasInfo;
+}
+
 // What a file sees from other files. `methods` are functions pasted into a
 // struct by a `use` inside its body; each one's `owner` names the struct.
 export interface Imports {
@@ -144,9 +159,10 @@ export interface Imports {
     enums: ImportedEnum[];
     methods: ImportedFunction[];
     modules: ImportedModule[];
+    aliases: ImportedAlias[];
 }
 
-export const NO_IMPORTS: Imports = { functions: [], structs: [], enums: [], methods: [], modules: [] };
+export const NO_IMPORTS: Imports = { functions: [], structs: [], enums: [], methods: [], modules: [], aliases: [] };
 
 export interface CallContext {
     name: string;
@@ -167,6 +183,8 @@ const USE = /^(\s*)use\s+"([^"]*)"/;
 const STRUCT = /^(\s*struct\s+)([A-Za-z_]\w*)(?:\s+from\s+([^:]*))?/;
 const ENUM = /^(\s*)enum\s+([A-Za-z_]\w*)/;
 const MODULE = /^(\s*)mod\s+([A-Za-z_]\w*)/;
+// soft: `type Status = Promise<i32>` (`type` is also a legal parameter name)
+const ALIAS = /^(\s*)type\s+([A-Za-z_]\w*)\s*=\s*(.+?)\s*$/;
 const FOR = /^(\s*)for\s+([A-Za-z_]\w*)\s+in\s+(.+?)\s*:\s*$/;
 // a value written as names, members and indexes: `p`, `self.shapes[i].center`
 const CHAIN_PART = /\.\s*[A-Za-z_]\w*|\[[^\]]*\]/g;
@@ -377,6 +395,20 @@ function parseEnum(lines: string[], line: number): EnumInfo | undefined {
     return { name, line, character: group(match, 0).length - name.length, indent, variants };
 }
 
+function parseAlias(lines: string[], line: number): AliasInfo | undefined {
+    const match = ALIAS.exec(stripComment(lines[line] ?? ""));
+    if (!match) {
+        return undefined;
+    }
+    const name = group(match, 2);
+    return {
+        name,
+        type: group(match, 3).trim(),
+        line,
+        character: group(match, 0).indexOf(name),
+    };
+}
+
 function parseModule(lines: string[], line: number): ModuleInfo | undefined {
     const match = MODULE.exec(stripComment(lines[line] ?? ""));
     if (!match) {
@@ -431,6 +463,7 @@ export function analyze(source: string): Analysis {
     const structs: StructInfo[] = [];
     const enums: EnumInfo[] = [];
     const modules: ModuleInfo[] = [];
+    const aliases: AliasInfo[] = [];
     for (let line = 0; line < lines.length; line++) {
         const fn = parseFunction(lines, line);
         if (fn) {
@@ -447,6 +480,10 @@ export function analyze(source: string): Analysis {
         const mod = parseModule(lines, line);
         if (mod) {
             modules.push(mod);
+        }
+        const alias = parseAlias(lines, line);
+        if (alias) {
+            aliases.push(alias);
         }
     }
 
@@ -465,6 +502,9 @@ export function analyze(source: string): Analysis {
     }
     for (const en of enums) {
         withModule(en, moduleOf(modules, en.line));
+    }
+    for (const alias of aliases) {
+        withModule(alias, moduleOf(modules, alias.line));
     }
 
     const variables: VariableInfo[] = [];
@@ -492,6 +532,9 @@ export function analyze(source: string): Analysis {
             variables.push(variable);
             loops.push({ variable, iterable: group(loop, 3) });
             continue;
+        }
+        if (ALIAS.test(text)) {
+            continue; // `type Status = ...` is an alias, not a variable named `type`
         }
         const match = DECLARATION.exec(text);
         if (!match || RESERVED.has(group(match, 2))) {
@@ -529,7 +572,7 @@ export function analyze(source: string): Analysis {
         uses.push(use);
     }
 
-    const analysis = { lines, functions, variables, uses, structs, enums, modules };
+    const analysis = { lines, functions, variables, uses, structs, enums, modules, aliases };
     // a `for` variable is one element of what it walks
     for (const { variable, iterable } of loops) {
         const at = { line: variable.line, character: 0 };
@@ -626,7 +669,8 @@ export type Resolved =
     | { kind: "attribute"; attribute: AttributeInfo; struct: StructInfo; file?: string }
     | { kind: "enum"; enumeration: EnumInfo; file?: string }
     | { kind: "variant"; variant: VariantInfo; enumeration: EnumInfo; file?: string }
-    | { kind: "module"; module: ModuleInfo; file?: string };
+    | { kind: "module"; module: ModuleInfo; file?: string }
+    | { kind: "alias"; alias: AliasInfo; file?: string };
 
 const fileOf = (found: { file: string }): { file?: string } => (found.file ? { file: found.file } : {});
 
@@ -656,6 +700,14 @@ export function findEnum(analysis: Analysis, imports: Imports, name: string): Im
         return { file: "", enumeration: own };
     }
     return imports.enums.find((i) => i.enumeration.name === name);
+}
+
+export function findAlias(analysis: Analysis, imports: Imports, name: string): ImportedAlias | undefined {
+    const own = analysis.aliases.find((alias) => alias.name === name);
+    if (own) {
+        return { file: "", alias: own };
+    }
+    return imports.aliases.find((i) => i.alias.name === name);
 }
 
 // `found` and every struct it takes members from (`struct B from A`), nearest first.
@@ -707,6 +759,9 @@ export function membersOf(analysis: Analysis, imports: Imports, found: ImportedS
         attributes.push(...struct.attributes.map((item) => ({ item, struct, file })));
         const own = struct.methods.filter((fn) => fn.keyword === "fn");
         methods.push(...own.map((item) => ({ item, struct, file })));
+        // a helper file's functions become methods of the struct that pastes it
+        const local = analysis.functions.filter((fn) => fn.owner === struct.name && fn.keyword === "fn");
+        methods.push(...local.map((item) => ({ item, struct, file: "" })));
         const pasted = imports.methods.filter((m) => m.fn.owner === struct.name && m.fn.keyword === "fn");
         methods.push(...pasted.map((m) => ({ item: m.fn, struct, file: m.file })));
     }
@@ -846,6 +901,10 @@ function resolveName(analysis: Analysis, imports: Imports, name: string, isCall:
         if (other) {
             return { kind: "module", module: other.module, file: other.file };
         }
+        const alias = findAlias(analysis, imports, name);
+        if (alias) {
+            return { kind: "alias", alias: alias.alias, ...fileOf(alias) };
+        }
     }
     const fn = findFunction(analysis, name);
     if (fn) {
@@ -865,6 +924,10 @@ function declaredAt(analysis: Analysis, line: number, character: number): Resolv
     const enumeration = analysis.enums.find(here);
     if (enumeration) {
         return { kind: "enum", enumeration };
+    }
+    const alias = analysis.aliases.find(here);
+    if (alias) {
+        return { kind: "alias", alias };
     }
     for (const en of analysis.enums) {
         const variant = en.variants.find(here);
@@ -993,4 +1056,24 @@ export function structSignature(struct: StructInfo): string {
 // `enum Color: RED, GREEN, BLUE`
 export function enumSignature(enumeration: EnumInfo): string {
     return `enum ${enumeration.name}: ${enumeration.variants.map((v) => v.name).join(", ")}`;
+}
+
+// Helper files are pasted into a struct: their functions become that struct's
+// methods, and `self` is a reference to it.
+export function attachOwner(analysis: Analysis, owner: string): void {
+    for (const fn of analysis.functions) {
+        if (fn.owner !== undefined || fn.keyword === "proto") {
+            continue;
+        }
+        fn.owner = owner;
+        analysis.variables.push({
+            name: "self",
+            type: `&${owner}`,
+            line: fn.line,
+            character: fn.character,
+            indent: fn.indent + 1,
+            fn,
+            isParam: true,
+        });
+    }
 }

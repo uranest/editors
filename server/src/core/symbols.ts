@@ -7,6 +7,7 @@ import {
     structSignature,
     type Analysis,
     type EnumInfo,
+    type AliasInfo,
     type FunctionInfo,
     type Position,
     type Resolved,
@@ -43,6 +44,8 @@ export function declarationOf(found: Resolved): Declaration {
             return at(found.variant);
         case "module":
             return at(found.module);
+        case "alias":
+            return at(found.alias);
         case "variable":
             return { name: found.variable.name, line: found.variable.line, character: found.variable.character };
     }
@@ -80,12 +83,14 @@ export function hoverOf(found: Resolved): HoverText {
             return { code: `${found.enumeration.name}::${found.variant.name}`, note: `variant of ${found.enumeration.name}` };
         case "module":
             return { code: `mod ${found.module.name}` };
+        case "alias":
+            return { code: `type ${found.alias.name} = ${found.alias.type}` };
         case "variable":
             return { code: `${found.variable.name} ${found.variable.type}`, note: found.variable.isParam ? "parameter" : "variable" };
     }
 }
 
-export type SymbolKind = "struct" | "field" | "method" | "function" | "variable" | "enum" | "variant";
+export type SymbolKind = "struct" | "field" | "method" | "function" | "variable" | "enum" | "variant" | "alias";
 
 export interface Range {
     start: Position;
@@ -144,6 +149,10 @@ function structSymbol(analysis: Analysis, struct: StructInfo): OutlineSymbol {
     };
 }
 
+function aliasSymbol(analysis: Analysis, alias: AliasInfo): OutlineSymbol {
+    return lineSymbol(analysis, alias, alias.type, "alias");
+}
+
 function enumSymbol(analysis: Analysis, enumeration: EnumInfo): OutlineSymbol {
     const last = enumeration.variants[enumeration.variants.length - 1]?.line ?? enumeration.line;
     return {
@@ -163,6 +172,7 @@ export function outlineOf(analysis: Analysis): OutlineSymbol[] {
     const symbols = [
         ...analysis.structs.map((st) => structSymbol(analysis, st)),
         ...analysis.enums.map((en) => enumSymbol(analysis, en)),
+        ...analysis.aliases.map((alias) => aliasSymbol(analysis, alias)),
         ...analysis.functions.filter((fn) => fn.owner === undefined).map((fn) => functionSymbol(analysis, fn, "function")),
         ...analysis.variables.filter((v) => v.fn === undefined).map((v) => variableSymbol(analysis, v)),
     ];

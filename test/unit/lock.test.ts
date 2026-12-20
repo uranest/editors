@@ -8,11 +8,13 @@ describe("ura.lock package resolve", () => {
         "/proj/deps/http/http.ura",
         "/proj/deps/http/router.ura",
         "/proj/src/app.ura",
+        "/proj/@/core/_.ura",
         "/home/.ura/deps/posix@0.0.1/net.ura",
         "/home/.ura/deps/posix@0.0.1/posix.ura",
+        "/home/.ura/deps/core@0.0.1/_.ura",
     ]);
     const texts: Record<string, string> = {
-        "/proj/ura.lock": ["dep http 0.0.1 https://x a", "dep posix 0.0.1 https://y b"].join("\n"),
+        "/proj/ura.lock": ["dep http 0.0.1 https://x a", "dep posix 0.0.1 https://y b", "dep core 0.0.1 https://z c"].join("\n"),
     };
     const exists = (f: string) => files.has(f);
     const read = (f: string) => texts[f];
@@ -37,6 +39,21 @@ describe("ura.lock package resolve", () => {
         assert.equal(
             packageFromLock("/proj/src/app.ura", "@/posix/net", exists, read, "/home"),
             "/home/.ura/deps/posix@0.0.1/net.ura",
+        );
+    });
+
+    test("use @/core → local @/core/_.ura", () => {
+        assert.equal(
+            packageFromLock("/proj/src/app.ura", "@/core", exists, read, "/home"),
+            "/proj/@/core/_.ura",
+        );
+    });
+
+    test("use @/core → cache _.ura when there is no local copy", () => {
+        const bare = (f: string) => f !== "/proj/@/core/_.ura" && files.has(f);
+        assert.equal(
+            packageFromLock("/proj/src/app.ura", "@/core", bare, read, "/home"),
+            "/home/.ura/deps/core@0.0.1/_.ura",
         );
     });
 });

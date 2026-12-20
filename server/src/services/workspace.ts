@@ -6,10 +6,10 @@ import * as path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 import type { TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
-import { importsOf, type PackageFinder, type Reader } from "../core/imports";
-import { analyze, NO_IMPORTS, type Imports } from "../core/parser";
+import { fileScope, type Lister, type PackageFinder, type Reader } from "../core/imports";
+import { NO_IMPORTS, type Imports } from "../core/parser";
 import { packageFromLock } from "../core/lock";
-import { CONFIG, findProject, packageFile, parseConfig, type Project } from "../core/project";
+import { findProject, loadProject, type Project } from "../core/project";
 import type { FileContext } from "../core/references";
 
 // Folders never searched for .ura files.
@@ -27,9 +27,9 @@ export const readFromDisk: Reader = (file) => {
 export interface Workspace {
     root(): string | undefined;
     setRoot(uri: string | undefined): void;
-    // the ura.conf project holding `file`, undefined outside any project
+    // the ura.lock project holding `file`, undefined outside any project
     projectOf(file: string): Project | undefined;
-    // where `use "@/name"` looks from `file`: ura.lock + deps/, else ura.conf
+    // where `use "@/name"` looks from `file`
     findPackage: PackageFinder;
     read: Reader;
     exists(file: string): boolean;
@@ -82,22 +82,24 @@ export function createWorkspace(documents: TextDocuments<TextDocument>): Workspa
     const uriOf = (file: string): string => pathToFileURL(file).toString();
     const read: Reader = (file) => documents.get(uriOf(file))?.getText() ?? readFromDisk(file);
     const exists = (file: string): boolean => fs.existsSync(file);
+    const list: Lister = (dir) => {
+        try {
+            return fs.readdirSync(dir).filter((name) => name.endsWith(".ura")).map((name) => path.join(dir, name));
+        } catch {
+            return [];
+        }
+    };
     const projectOf = (file: string): Project | undefined => {
         const dir = findProject(file, exists);
-        const text = dir === undefined ? undefined : read(path.join(dir, CONFIG));
-        return dir === undefined || text === undefined ? undefined : parseConfig(dir, text);
+        return dir === undefined ? undefined : loadProject(dir, exists);
     };
-    const findPackage: PackageFinder = (from, target) => {
-        const fromLock = packageFromLock(from, target, exists, read);
-        if (fromLock !== undefined) {
-            return fromLock;
-        }
-        const project = projectOf(from);
-        return project === undefined ? undefined : packageFile(project, target, read);
-    };
+    const findPackage: PackageFinder = (from, target) => packageFromLock(from, target, exists, read);
     const context = (file: string | undefined, uri: string, source: string): FileContext => {
-        const imports = file === undefined ? NO_IMPORTS : importsOf(file, source, read, findPackage);
-        return { file: file ?? uri, analysis: analyze(source), imports };
+        if (file === undefined) {
+            return { file: uri, analysis: fileScope(uri, source, () => undefined).analysis, imports: NO_IMPORTS };
+        }
+        const scope = fileScope(file, source, read, findPackage, list);
+        return { file, analysis: scope.analysis, imports: scope.imports };
     };
 
     return {
@@ -112,8 +114,7 @@ export function createWorkspace(documents: TextDocuments<TextDocument>): Workspa
         fileOf,
         uriOf,
         imports(document: TextDocument): Imports {
-            const file = fileOf(document.uri);
-            return file === undefined ? NO_IMPORTS : importsOf(file, document.getText(), read, findPackage);
+            return context(fileOf(document.uri), document.uri, document.getText()).imports;
         },
         contextOf(document: TextDocument): FileContext {
             return context(fileOf(document.uri), document.uri, document.getText());

@@ -437,6 +437,34 @@ describe("use", () => {
     test("a use path is relative to the file that writes it", () => {
         assert.equal(resolveUse("/p/app/main.ura", "../lib/m"), "/p/lib/m.ura");
         assert.equal(resolveUse("/p/app/main.ura", "sub/deep"), "/p/app/sub/deep.ura");
+        const read = project({ "/p/app/driver/_.ura": "enum Driver:\n    SQLITE\n" });
+        assert.equal(resolveUse("/p/app/_.ura", "./driver", read), "/p/app/driver/_.ura");
+    });
+
+    test("a type alias is a symbol", () => {
+        const source = "type Status = Promise<i32>\n\nfn open() Status:\n    return Status::ok(0)\n";
+        const analysis = analyze(source);
+        assert.deepEqual(analysis.aliases.map((a) => [a.name, a.type, a.line]), [["Status", "Promise<i32>", 0]]);
+        assert.equal(analysis.variables.some((v) => v.name === "type"), false);
+        const found = resolve(analysis, { line: 2, character: 12 });
+        assert.equal(found?.kind, "alias");
+        assert.equal(found?.kind === "alias" && found.alias.name, "Status");
+    });
+
+    test("a helper file sees the module that pastes it", () => {
+        const files: Record<string, string> = {
+            "/p/lib/_.ura": 'use "types"\nuse "./driver"\n',
+            "/p/lib/types.ura": "type Status = Promise<i32>\n",
+            "/p/lib/driver/_.ura": 'struct Db:\n    open bool\n    use "./open"\n',
+            "/p/lib/driver/open.ura": "fn open() Status:\n    return Status::ok(0)\n",
+            "/p/lib/ura.lock": "",
+        };
+        const read: Reader = (file) => files[file];
+        const list = (dir: string): string[] => Object.keys(files).filter((file) => file.startsWith(`${dir}/`) && !file.slice(dir.length + 1).includes("/") && file.endsWith(".ura"));
+        const source = files["/p/lib/driver/open.ura"]!;
+        const imports = importsOf("/p/lib/driver/open.ura", source, read, () => undefined, list);
+        assert.equal(imports.aliases.some((a) => a.alias.name === "Status"), true);
+        assert.equal(imports.structs.some((s) => s.struct.name === "Db"), true);
     });
 
     test("a diamond is read once and a cycle ends", () => {

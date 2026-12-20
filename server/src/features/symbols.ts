@@ -15,6 +15,7 @@ const KINDS: Record<Kind, SymbolKind> = {
     variable: SymbolKind.Variable,
     enum: SymbolKind.Enum,
     variant: SymbolKind.EnumMember,
+    alias: SymbolKind.TypeParameter,
 };
 
 function toLsp(symbol: OutlineSymbol): DocumentSymbol {

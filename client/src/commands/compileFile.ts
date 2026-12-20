@@ -1,6 +1,6 @@
 // Ura: Build File and Ura: Run File. Saves the file and compiles it with the
 // compiler the server picks, in the "Ura" terminal. Inside a project (a folder
-// with ura.conf) it runs `ura build` / `ura run` there; a lone file goes to
+// with ura.lock) it compiles main.ura or _.ura there; a lone file goes to
 // build/<name> next to it, and Run runs it. The exit code is printed after.
 
 import * as fs from "fs";
@@ -30,14 +30,18 @@ function terminal(services: ClientServices): vscode.Terminal {
     return created;
 }
 
-// The folder holding ura.conf at or above `dir`, or undefined.
+// The folder holding ura.lock at or above `dir`, or undefined.
 function projectOf(dir: string): string | undefined {
     for (let at = dir; at !== path.dirname(at); at = path.dirname(at)) {
-        if (fs.existsSync(path.join(at, "ura.conf"))) {
+        if (fs.existsSync(path.join(at, "ura.lock"))) {
             return at;
         }
     }
     return undefined;
+}
+
+function projectEntry(dir: string): string {
+    return fs.existsSync(path.join(dir, "main.ura")) ? "main.ura" : "_.ura";
 }
 
 async function compile(services: ClientServices, run: boolean): Promise<void> {
@@ -61,7 +65,8 @@ async function compile(services: ClientServices, run: boolean): Promise<void> {
 
     let steps: string[];
     if (project) {
-        steps = [`cd ${quote(project)}`, `${ura} ${run ? "run" : "build"}`];
+        const entry = quote(projectEntry(project));
+        steps = [`cd ${quote(project)}`, run ? `${ura} run ${entry}` : `${ura} ${entry}`];
     } else {
         const stem = path.basename(file, ".ura");
         const executable = path.join("build", stem);

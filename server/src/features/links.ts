@@ -14,7 +14,7 @@ function links(s: Services, params: DocumentLinkParams): DocumentLink[] {
     }
     const result: DocumentLink[] = [];
     for (const use of analyze(document.getText()).uses) {
-        const target = useTarget(file, use.target, s.workspace.findPackage);
+        const target = useTarget(file, use.target, s.workspace.findPackage, s.workspace.read);
         if (target === undefined || !s.workspace.exists(target)) {
             continue; // the compiler reports the missing file
         }

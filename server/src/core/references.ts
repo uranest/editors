@@ -79,6 +79,15 @@ export function renameProblem(context: Pick<FileContext, "analysis" | "imports">
             return structNamed() ? taken("struct") : undefined;
         case "module":
             return "a mod can't be renamed yet";
+        case "alias": {
+            if (functionNamed() || enumNamed() || structNamed()) {
+                return taken(functionNamed() ? "function" : enumNamed() ? "enum" : "struct");
+            }
+            const aliasTaken =
+                analysis.aliases.some((alias) => alias.name === name) ||
+                imports.aliases.some((i) => i.alias.name === name);
+            return aliasTaken ? taken("type") : undefined;
+        }
         case "variant": {
             const { enumeration } = target;
             return enumeration.variants.some((v) => v.name === name) ? taken(`variant of ${enumeration.name}`) : undefined;

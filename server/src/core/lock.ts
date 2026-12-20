@@ -1,4 +1,4 @@
-// ura.lock + ./deps/<name> resolution (matches the compiler, not ura.conf).
+// ura.lock and `@/` resolution, matching the compiler.
 
 import * as os from "os";
 import * as path from "path";
@@ -27,14 +27,26 @@ export function lockVersion(text: string, name: string): string | undefined {
     return undefined;
 }
 
-function entryPath(root: string, name: string, rest: string[]): string {
-    if (rest.length > 0) {
-        return path.join(root, ...rest) + ".ura";
-    }
-    return path.join(root, `${name}.ura`);
+function firstExisting(paths: string[], exists: (f: string) => boolean): string | undefined {
+    return paths.find((file) => exists(file));
 }
 
-// `use "@/http"` → deps/http/http.ura or ~/.ura/deps/http@ver/http.ura
+// A module is `name.ura`, or the folder entry `name/_.ura`.
+function moduleFile(base: string, exists: (f: string) => boolean): string | undefined {
+    return firstExisting([`${base}.ura`, path.join(base, "_.ura")], exists);
+}
+
+// The file a package root loads: `_.ura`, else `<name>.ura`. A nested path
+// tries `rest.ura` then `rest/_.ura`.
+function entryPath(root: string, name: string, rest: string[], exists: (f: string) => boolean): string | undefined {
+    if (rest.length > 0) {
+        return moduleFile(path.join(root, ...rest), exists);
+    }
+    return firstExisting([path.join(root, "_.ura"), path.join(root, `${name}.ura`)], exists);
+}
+
+// `use "@/core"` → `@/core/_.ura` walking up, then the lock cache.
+// `use "@/posix/net"` → `net.ura` or `net/_.ura` inside that package.
 export function packageFromLock(
     from: string,
     target: string,
@@ -45,13 +57,31 @@ export function packageFromLock(
     if (!target.startsWith("@/")) {
         return undefined;
     }
-    const [name = "", ...rest] = target.slice(2).split("/");
+    const folder = target.slice(2);
+    if (folder === "") {
+        return undefined;
+    }
+    // the compiler walks up from the file looking for `@/<folder>/_.ura`
+    for (let dir = path.dirname(from); ; dir = path.dirname(dir)) {
+        const local = firstExisting(
+            [path.join(dir, "@", folder, "_.ura"), path.join(dir, "@", `${folder}.ura`)],
+            exists,
+        );
+        if (local !== undefined) {
+            return local;
+        }
+        if (path.dirname(dir) === dir) {
+            break;
+        }
+    }
+    const [name = "", ...rest] = folder.split("/");
     if (name === "") {
         return undefined;
     }
     const roots: string[] = [];
     const lockDir = findLockDir(from, exists);
     if (lockDir !== undefined) {
+        roots.push(path.join(lockDir, "@", name));
         roots.push(path.join(lockDir, "deps", name));
         const text = read(path.join(lockDir, LOCK));
         const ver = text === undefined ? undefined : lockVersion(text, name);
@@ -61,8 +91,8 @@ export function packageFromLock(
     }
     roots.push(path.join(home, ".ura", "deps", name));
     for (const root of roots) {
-        const file = entryPath(root, name, rest);
-        if (exists(file)) {
+        const file = entryPath(root, name, rest, exists);
+        if (file !== undefined) {
             return file;
         }
     }

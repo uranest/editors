@@ -98,6 +98,10 @@ function everything(context: FileContext, params: CompletionParams): CompletionI
     for (const enumeration of enums) {
         items.push({ label: enumeration.name, kind: CompletionItemKind.Enum, detail: "enum" });
     }
+    const aliases = [...context.analysis.aliases, ...context.imports.aliases.map((i) => i.alias)];
+    for (const alias of aliases) {
+        items.push({ label: alias.name, kind: CompletionItemKind.TypeParameter, detail: alias.type });
+    }
     for (const builtin of BUILTINS) {
         items.push({
             label: builtin.name,

@@ -63,7 +63,7 @@
           ".ura"
         ],
         "filenames": [
-          "ura.conf"
+          "ura.lock"
         ],
         "configuration": "./language-configuration.json",
         "icon": {

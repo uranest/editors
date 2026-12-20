@@ -32,6 +32,9 @@ function find(s: Services, params: WorkspaceSymbolParams): SymbolInformation[] {
         for (const enumeration of context.analysis.enums) {
             add(enumeration.name, SymbolKind.Enum, enumeration.line, enumeration.character);
         }
+        for (const alias of context.analysis.aliases) {
+            add(alias.name, SymbolKind.TypeParameter, alias.line, alias.character);
+        }
         for (const fn of context.analysis.functions.filter((f) => f.owner === undefined)) {
             add(fn.name, SymbolKind.Function, fn.line, fn.character);
         }

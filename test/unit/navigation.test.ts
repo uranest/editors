@@ -75,6 +75,8 @@ function describeFound(found: Resolved | undefined): string {
             return `variant ${found.enumeration.name}::${found.variant.name}`;
         case "module":
             return `mod ${found.module.name}`;
+        case "alias":
+            return `type ${found.alias.name}`;
     }
 }
 

@@ -5,8 +5,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { COLORS, parseStderr, type Problem } from "../core/compiler";
-import { walkUses, type Reader } from "../core/imports";
-import { CONFIG, stagedConfig, type Project } from "../core/project";
+import { walkUses, type PackageFinder, type Reader } from "../core/imports";
+import { LOCK, type Project } from "../core/project";
 import type { Config } from "./config";
 import type { Logger } from "./logger";
 import { readFromDisk, type Workspace } from "./workspace";
@@ -50,19 +50,21 @@ export interface Staged {
 // Copies `file` (with its unsaved `source`) and every file it reaches through
 // a relative `use` into `dir`, keeping their layout, so each `use` path
 // resolves the same way it does next to the real files. A project also gets
-// its ura.conf, pointing at the real dependency folders.
+// its ura.lock, so `@/` packages resolve from the cache.
 export function stage(dir: string, file: string, source: string, read: Reader = readFromDisk, project?: Project): Staged {
     const files = walkUses(file, source, read, () => true);
-    const config = project ? [path.join(project.dir, CONFIG)] : [];
-    const root = commonDir([...files.map((f) => f.file), ...config]);
+    const lock = project ? [path.join(project.dir, LOCK)] : [];
+    const root = commonDir([...files.map((f) => f.file), ...lock]);
     for (const f of files) {
         const copy = path.join(dir, path.relative(root, f.file));
         fs.mkdirSync(path.dirname(copy), { recursive: true });
         fs.writeFileSync(copy, f.source);
     }
     if (project) {
-        const text = read(path.join(project.dir, CONFIG)) ?? "";
-        fs.writeFileSync(path.join(dir, path.relative(root, project.dir), CONFIG), stagedConfig(project, text));
+        const text = read(path.join(project.dir, LOCK)) ?? "";
+        const copy = path.join(dir, path.relative(root, project.dir), LOCK);
+        fs.mkdirSync(path.dirname(copy), { recursive: true });
+        fs.writeFileSync(copy, text);
     }
     return { input: path.join(dir, path.relative(root, file)), root };
 }
@@ -89,7 +91,7 @@ export function lint(compiler: string, source: string, options: LintOptions = {}
     } else {
         fs.writeFileSync(input, source);
     }
-    // inside a project the compiler runs from the copy of its folder, so it finds its ura.conf
+    // inside a project the compiler runs from the copy of its folder, so it finds ura.lock
     const cwd = project ? path.join(dir, path.relative(root, project.dir)) : dir;
     const realFile = (printed: string): string => path.join(root, path.relative(dir, path.resolve(cwd, printed)));
 
@@ -141,7 +143,12 @@ export function lint(compiler: string, source: string, options: LintOptions = {}
 // The project's main file when it reaches `file` through `use`: one compile
 // of it checks the whole project. Undefined outside a project, or for a file
 // main doesn't use.
-function mainReaching(project: Project | undefined, file: string, read: Reader): { file: string; source: string } | undefined {
+function mainReaching(
+    project: Project | undefined,
+    file: string,
+    read: Reader,
+    findPackage: PackageFinder,
+): { file: string; source: string } | undefined {
     if (!project) {
         return undefined;
     }
@@ -150,9 +157,7 @@ function mainReaching(project: Project | undefined, file: string, read: Reader):
     if (source === undefined) {
         return undefined;
     }
-    // ura.conf itself is checked through main: the compiler reads it first
-    const isConfig = file === path.join(project.dir, CONFIG);
-    const reaches = isConfig || walkUses(main, source, read, () => true).some((f) => f.file === file);
+    const reaches = file === main || walkUses(main, source, read, () => true, findPackage).some((f) => f.file === file);
     return reaches ? { file: main, source } : undefined;
 }
 
@@ -173,7 +178,7 @@ export function createCompiler(config: Config, workspace: Workspace, logger: Log
         async check(source: string, file: string | undefined): Promise<Problem[]> {
             const compiler = compilerPath();
             const project = file === undefined ? undefined : workspace.projectOf(file);
-            const main = file === undefined ? undefined : mainReaching(project, file, workspace.read);
+            const main = file === undefined ? undefined : mainReaching(project, file, workspace.read, workspace.findPackage);
             const target = main ?? { file, source };
             const problems = await lint(compiler, target.source, {
                 ...(target.file === undefined ? {} : { file: target.file }),

@@ -18,7 +18,12 @@ function tokens(s: Services, params: SemanticTokensParams): SemanticTokens {
         return { data: [] };
     }
     const { analysis, imports } = s.workspace.contextOf(document);
-    const structs = new Set([...analysis.structs.map((st) => st.name), ...imports.structs.map((i) => i.struct.name)]);
+    const structs = new Set([
+        ...analysis.structs.map((st) => st.name),
+        ...imports.structs.map((i) => i.struct.name),
+        ...analysis.aliases.map((alias) => alias.name),
+        ...imports.aliases.map((i) => i.alias.name),
+    ]);
     const enums = new Set([...analysis.enums.map((en) => en.name), ...imports.enums.map((i) => i.enumeration.name)]);
     const spans = [
         ...spansOf(analysis.lines, structs).map((span) => ({ span, type: STRUCT })),
