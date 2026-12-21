@@ -83,10 +83,14 @@ syntaxes/  snippets/  language-configuration.json  icons/
 
 `core` does not import VS Code, LSP, or the file system. Features do not import each other.
 
-## Examples
+## See also
 
-The compiler and reusable libraries stay in [uranest](https://github.com/uranest).
-Apps and demos that show Ura in use live on [mohammedhrima](https://github.com/mohammedhrima).
+- [uranest/ura](https://github.com/uranest/ura)
+- [Atelier](https://github.com/mohammedhrima/booking)
+- [snake](https://github.com/mohammedhrima/snake)
+- [pacman](https://github.com/mohammedhrima/pacman)
+- [tetris](https://github.com/mohammedhrima/tetris)
+- [raytracer](https://github.com/mohammedhrima/Raytracer)
 
 ## License
 
