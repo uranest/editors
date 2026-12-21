@@ -88,7 +88,7 @@ syntaxes/  snippets/  language-configuration.json  icons/
 - [uranest/ura](https://github.com/uranest/ura)
 - [Atelier](https://github.com/mohammedhrima/booking)
 - [snake](https://github.com/mohammedhrima/snake)
-- [pacman](https://github.com/mohammedhrima/pacman)
+- [pacman](https://github.com/mohammedhrima/ura-pacman)
 - [tetris](https://github.com/mohammedhrima/tetris)
 - [raytracer](https://github.com/mohammedhrima/Raytracer)
 
