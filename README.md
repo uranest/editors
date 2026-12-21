@@ -2,10 +2,10 @@
   <img src="icons/ura-icon.png" width="96" alt="Ura">
 </p>
 
-<h1 align="center">Ura for VS Code / Cursor</h1>
+<h1 align="center">Quill</h1>
 
 <p align="center">
-  Editor support for the <a href="https://github.com/uranest/ura">Ura</a> language.<br>
+  Editor support for the <a href="https://github.com/uranest/ura">Ura</a> language in VS Code and Cursor.<br>
   Highlighting, formatting, navigation, compiler diagnostics, run and build.
 </p>
 
@@ -46,7 +46,7 @@ make
 make install
 ```
 
-Reload the editor after install.
+Reload VS Code or Cursor after install.
 
 ## Settings
 
@@ -72,7 +72,7 @@ make test-e2e
 A language client starts a language server. Language logic lives in the server.
 
 ```
-client/src/          VS Code process: start server, register commands
+client/src/          editor process: start server, register commands
 server/src/          LSP process
     server.ts        wire services and features
     services/        workspace, config, logger, compiler

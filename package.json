@@ -1,7 +1,7 @@
 {
   "name": "ura-lang",
-  "displayName": "Ura Language Support",
-  "description": "Ura language support: highlighting, formatting, completion, navigation, rename, compiler diagnostics, run and build",
+  "displayName": "Quill",
+  "description": "Ura editor support for VS Code and Cursor: highlighting, formatting, completion, navigation, rename, compiler diagnostics, run and build",
   "version": "0.0.1",
   "publisher": "mohamedhrima",
   "author": {
@@ -20,6 +20,9 @@
   ],
   "keywords": [
     "ura",
+    "quill",
+    "cursor",
+    "vscode",
     "programming language",
     "syntax highlighting",
     "language support"
