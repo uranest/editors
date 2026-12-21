@@ -20,7 +20,7 @@ export interface Param {
 export interface FunctionInfo {
     name: string; // `add`, or an operator's symbol (`+`, `[]`, `clean`)
     keyword: string; // "fn", "proto" (declared elsewhere) or "operator"
-    isPub: boolean; // `pub fn`: called on the type, `Point::create()`
+    isPub: boolean; // `pub fn`: called on the type, `Point::new()`
     params: Param[];
     returnType: string; // "void" when the header has none
     line: number;
@@ -576,7 +576,7 @@ export function analyze(source: string): Analysis {
     // a `for` variable is one element of what it walks
     for (const { variable, iterable } of loops) {
         const at = { line: variable.line, character: 0 };
-        const walked = /^Range::create\b/.test(iterable) ? "Array<i32>" : chainType(analysis, NO_IMPORTS, iterable, at);
+        const walked = /^Range::new\b/.test(iterable) ? "Array<i32>" : chainType(analysis, NO_IMPORTS, iterable, at);
         variable.type = (walked === undefined ? undefined : elementOf(walked)) ?? "";
     }
     return analysis;
@@ -860,7 +860,7 @@ export function memberContext(analysis: Analysis, imports: Imports, at: Position
     return dot < 0 ? undefined : receiverStruct(analysis, imports, at.line, dot);
 }
 
-// `Scope::name`: a variant of an enum, a method of a struct (`Point::create`),
+// `Scope::name`: a variant of an enum, a method of a struct (`Point::new`),
 // or something declared in a module (`math::add`).
 function resolveScoped(
     analysis: Analysis,
@@ -1031,7 +1031,7 @@ export function callContext(line: string, character: number): CallContext | unde
 }
 
 // `fn add(a i32) i32`, `fn User.add(n i32) i32` (`self` is implicit),
-// `pub fn Point::create(x i32) Point`, `fn math::add(a i32) i32`, `operator +(o &Vec3) Vec3`.
+// `pub fn Point::new(x i32) Point`, `fn math::add(a i32) i32`, `operator +(o &Vec3) Vec3`.
 export function functionSignature(fn: FunctionInfo): string {
     const params = fn.params.map((p) => `${p.name} ${p.type}`.trim()).join(", ");
     const ret = fn.returnType === "void" ? "" : ` ${fn.returnType}`;

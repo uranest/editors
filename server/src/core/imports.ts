@@ -34,7 +34,7 @@ export function resolveUse(from: string, target: string, read?: Reader): string 
 }
 
 // The file `use "target"` written in `from` loads: a relative path is next
-// to `from`, a package (`@/core`, `@/posix/net`) goes through `findPackage`.
+// to `from`, a package (`@/core`, `@/json/node`) goes through `findPackage`.
 export function useTarget(
     from: string,
     target: string,

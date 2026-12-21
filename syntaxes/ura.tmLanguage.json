@@ -170,16 +170,16 @@
     },
     "numbers": {
       "patterns": [
-        { "name": "constant.numeric.float.ura", "match": "\\b\\d+(\\.\\d+)?([eE][+-]?\\d+)?f(16|32|64|80|128)?\\b" },
-        { "name": "constant.numeric.float.ura", "match": "\\b\\d+(\\.\\d+([eE][+-]?\\d+)?|[eE][+-]?\\d+)\\b" },
+        { "name": "constant.numeric.float.ura", "match": "\\b\\d(?:_?\\d)*(?: \\d{3}(?!\\d))*(\\.\\d(?:_?\\d)*(?: \\d{3}(?!\\d))*)?([eE][+-]?\\d(?:_?\\d)*)?f(16|32|64|80|128)?\\b" },
+        { "name": "constant.numeric.float.ura", "match": "\\b\\d(?:_?\\d)*(?: \\d{3}(?!\\d))*(\\.\\d(?:_?\\d)*(?: \\d{3}(?!\\d))*([eE][+-]?\\d(?:_?\\d)*)?|[eE][+-]?\\d(?:_?\\d)*)\\b" },
         {
-          "match": "\\b(\\d+)(u)\\b",
+          "match": "\\b(\\d(?:_?\\d)*(?: \\d{3}(?!\\d))*)(u)\\b",
           "captures": {
             "1": { "name": "constant.numeric.integer.ura" },
             "2": { "name": "invalid.illegal.unsigned-suffix.ura" }
           }
         },
-        { "name": "constant.numeric.integer.ura", "match": "\\b\\d+\\b" }
+        { "name": "constant.numeric.integer.ura", "match": "\\b\\d(?:_?\\d)*(?: \\d{3}(?!\\d))*\\b" }
       ]
     },
     "builtins": {

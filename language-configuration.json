@@ -30,7 +30,7 @@
       "end": "^\\s*//\\s*#?endregion\\b"
     }
   },
-  "wordPattern": "[A-Za-z_][A-Za-z0-9_]*|\\d+(\\.\\d+)?f?",
+  "wordPattern": "[A-Za-z_][A-Za-z0-9_]*|\\d(?:_?\\d)*(?: \\d{3})*(?:\\.\\d(?:_?\\d)*(?: \\d{3})*)?f?",
   "indentationRules": {
     "increaseIndentPattern": "^.*:\\s*(//.*)?$",
     "decreaseIndentPattern": "^\\s*(elif\\b.*|else\\s*|case\\b.*|default\\s*|catch\\b.*|@elif\\b.*|@else\\s*|@end\\b).*$"

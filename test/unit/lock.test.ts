@@ -9,12 +9,12 @@ describe("ura.lock package resolve", () => {
         "/proj/deps/http/router.ura",
         "/proj/src/app.ura",
         "/proj/@/core/_.ura",
-        "/home/.ura/deps/posix@0.0.1/net.ura",
-        "/home/.ura/deps/posix@0.0.1/posix.ura",
+        "/home/.ura/deps/json@0.0.1/net.ura",
+        "/home/.ura/deps/json@0.0.1/json.ura",
         "/home/.ura/deps/core@0.0.1/_.ura",
     ]);
     const texts: Record<string, string> = {
-        "/proj/ura.lock": ["dep http 0.0.1 https://x a", "dep posix 0.0.1 https://y b", "dep core 0.0.1 https://z c"].join("\n"),
+        "/proj/ura.lock": ["dep http 0.0.1 https://x a", "dep json 0.0.1 https://y b", "dep core 0.0.1 https://z c"].join("\n"),
     };
     const exists = (f: string) => files.has(f);
     const read = (f: string) => texts[f];
@@ -35,10 +35,10 @@ describe("ura.lock package resolve", () => {
         );
     });
 
-    test("use @/posix/net → cache entry", () => {
+    test("use @/json/net → cache entry", () => {
         assert.equal(
-            packageFromLock("/proj/src/app.ura", "@/posix/net", exists, read, "/home"),
-            "/home/.ura/deps/posix@0.0.1/net.ura",
+            packageFromLock("/proj/src/app.ura", "@/json/net", exists, read, "/home"),
+            "/home/.ura/deps/json@0.0.1/net.ura",
         );
     });
 

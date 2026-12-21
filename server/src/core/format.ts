@@ -80,7 +80,7 @@ function tokenize(code: string): Token[] | undefined {
             i = end;
             continue;
         }
-        const number = /^\d+(\.\d+f?)?/.exec(rest);
+        const number = /^\d(?:_?\d)*(?: \d{3}(?!\d))*(?:\.\d(?:_?\d)*(?: \d{3}(?!\d))*f?)?/.exec(rest);
         if (number) {
             tokens.push({ kind: "number", text: number[0] });
             i += number[0].length;

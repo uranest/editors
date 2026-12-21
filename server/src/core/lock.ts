@@ -46,7 +46,7 @@ function entryPath(root: string, name: string, rest: string[], exists: (f: strin
 }
 
 // `use "@/core"` → `@/core/_.ura` walking up, then the lock cache.
-// `use "@/posix/net"` → `net.ura` or `net/_.ura` inside that package.
+// `use "@/json/node"` → `node.ura` or `node/_.ura` inside that package.
 export function packageFromLock(
     from: string,
     target: string,

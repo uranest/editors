@@ -15,12 +15,12 @@
       "struct ${1:Name}:",
       "\t${2:field} ${3:i32}",
       "",
-      "\tpub fn create(${2:field} ${3:i32}) ${1:Name}:",
+      "\tpub fn new(${2:field} ${3:i32}) ${1:Name}:",
       "\t\tres ${1:Name}",
       "\t\tres.${2:field} = ${2:field}",
       "\t\treturn res${0}"
     ],
-    "description": "A struct with one attribute and its constructor, Name::create(...)"
+    "description": "A struct with one attribute and its constructor, Name::new(...)"
   },
   "struct from": {
     "prefix": "from",
@@ -75,7 +75,7 @@
   },
   "for": {
     "prefix": "for",
-    "body": ["for ${1:i} in Range::create(${2:0}, ${3:n}):", "\t${0}"],
+    "body": ["for ${1:i} in Range::new(${2:0}, ${3:n}):", "\t${0}"],
     "description": "for loop over a range"
   },
   "for in": {
