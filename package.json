@@ -2,7 +2,7 @@
   "name": "ura-lang",
   "displayName": "ura-extension",
   "description": "Ura editor support for VS Code and Cursor: highlighting, formatting, completion, navigation, rename, compiler diagnostics, run and build",
-  "version": "0.0.1",
+  "version": "0.5.0",
   "publisher": "mohamedhrima",
   "author": {
     "name": "Hrima Mohammed"
