@@ -38,12 +38,14 @@
 
 ## Install
 
-1. Install the [Ura compiler](https://github.com/uranest/ura) and put `ura` on `PATH`.
-2. Build and install this extension:
+1. Install the [Ura compiler](https://github.com/uranest/ura) from [uranest.github.io/website](https://uranest.github.io/website) and put `ura` on `PATH`.
+2. The site installer installs this extension when `code` or `cursor` is present.
+3. Manual install from the site VSIX:
 
 ```
-make
-make install
+curl -fsSL -o ura-lang-0.5.0.vsix https://uranest.github.io/website/editors/vscode/ura-lang-0.5.0.vsix
+code --install-extension ura-lang-0.5.0.vsix
+cursor --install-extension ura-lang-0.5.0.vsix
 ```
 
 Reload VS Code or Cursor after install.
@@ -86,6 +88,8 @@ syntaxes/  snippets/  language-configuration.json  icons/
 ## See also
 
 - [uranest/ura](https://github.com/uranest/ura)
+- [uranest.github.io/website](https://uranest.github.io/website)
+- [github.com/uranest](https://github.com/uranest)
 - [Atelier](https://github.com/mohammedhrima/booking)
 - [snake](https://github.com/mohammedhrima/snake)
 - [pacman](https://github.com/mohammedhrima/ura-pacman)
