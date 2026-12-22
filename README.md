@@ -2,7 +2,7 @@
   <img src="icons/ura-icon.png" width="96" alt="Ura">
 </p>
 
-<h1 align="center">Quill</h1>
+<h1 align="center">ura-extension</h1>
 
 <p align="center">
   Editor support for the <a href="https://github.com/uranest/ura">Ura</a> language in VS Code and Cursor.<br>
