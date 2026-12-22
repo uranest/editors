@@ -37,7 +37,7 @@
     "format-strings": {
       "name": "string.interpolated.ura",
       "begin": "(\\$)(\")",
-      "end": "\"|$",
+      "end": "\"(?!\\s*\\n\\s*\")|\\n(?!\\s*\")",
       "beginCaptures": {
         "1": { "name": "storage.type.format.ura" },
         "2": { "name": "punctuation.definition.string.begin.ura" }
@@ -59,7 +59,7 @@
     "strings": {
       "name": "string.quoted.double.ura",
       "begin": "\"",
-      "end": "\"|$",
+      "end": "\"(?!\\s*\\n\\s*\")|\\n(?!\\s*\")|$",
       "patterns": [{ "include": "#escapes" }]
     },
     "characters": {
@@ -149,6 +149,7 @@
           "match": "\\b(if|elif|else|while|for|in|break|continue|return|match|case|default)\\b"
         },
         { "name": "keyword.operator.word.ura", "match": "\\b(and|or|not|is|as)\\b" },
+        { "name": "keyword.declaration.function.ura", "match": "\\b(fn|proto)\\b" },
         { "name": "storage.modifier.ura", "match": "\\b(pub|template|operator)\\b" }
       ]
     },
@@ -165,7 +166,7 @@
       "patterns": [
         { "name": "constant.language.boolean.ura", "match": "\\b(True|False)\\b" },
         { "name": "variable.language.self.ura", "match": "\\bself\\b" },
-        { "name": "support.variable.ura", "match": "\\bura::(argc|argv)\\b" }
+        { "name": "support.variable.ura", "match": "\\bura::(line|filename|function|argc|argv)\\b" }
       ]
     },
     "numbers": {
@@ -186,7 +187,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.ura",
-          "match": "(?<![.:])\\b(sizeof|typeof|clean|isZero|memory_alloc|memory_copy|memory_free)\\b(?=\\s*\\()"
+          "match": "(?<![.:])\\b(sizeof|typeof|assert|clean|isZero|memory_alloc|memory_copy|memory_free)\\b(?=\\s*\\()"
         }
       ]
     },

@@ -13,7 +13,8 @@ VSCODE_EXECUTABLE ?= $(shell p=$$(command -v code) && d=$$(dirname "$$(readlink 
 # Prefer Cursor's real CLI (not the setsid AppRun GUI wrapper on PATH).
 CODE_CLI ?= $(shell \
 	for c in \
-		"$$(dirname "$$(command -v cursor 2>/dev/null)")/../usr/share/cursor/bin/cursor" \
+		/usr/share/cursor/bin/cursor \
+		"$$(command -v cursor 2>/dev/null)" \
 		/goinfre/mhrima/tools/cursor/usr/share/cursor/bin/cursor \
 		"$$(command -v code 2>/dev/null)"; do \
 		[ -x "$$c" ] || continue; \

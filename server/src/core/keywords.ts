@@ -44,6 +44,7 @@ export interface Builtin {
 export const BUILTINS: Builtin[] = [
     { name: "sizeof", params: ["x"], returns: "u64", doc: "The size in bytes of a type or a value." },
     { name: "typeof", params: ["x"], returns: "char[]", doc: "The type name of a value, as text." },
+    { name: "assert", params: ["cond"], returns: "void", doc: "Stops when `cond` is false. Optional message: `assert(cond, \"why\")`." },
     { name: "clean", params: ["x"], returns: "void", doc: "Runs `operator clean` on `x` now instead of at the end of its block." },
     { name: "isZero", params: ["x"], returns: "bool", doc: "True when every byte of `x` is zero." },
     { name: "memory_alloc", params: ["bytes"], returns: "i8[]", doc: "Allocates `bytes` zeroed bytes on the heap." },
