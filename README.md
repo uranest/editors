@@ -56,7 +56,7 @@ powershell -File install.ps1
 
 Remove the files with `sh install.sh uninstall`.
 
-The site installer still fetches `config/editors.sh`. That script is this installer, kept at the old path.
+The site installer downloads `editors/ura-editors.tar.gz` or `editors/ura-editors.zip`, unpacks it, and runs this installer. Old installers can still fetch `config/editors.sh`.
 
 Manual VS Code install from the site VSIX:
 
