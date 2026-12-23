@@ -3,6 +3,7 @@
 // It never changes what a program means:
 // - indentation keeps the compiler's levels (main.c tokenize: a level is 4
 //   whitespace characters at the start of a line, rounded up; a tab counts as 1),
+//   and the `case` arms of a `x T = match ...:` stay lined up under `match`,
 // - inside a line only the spaces between tokens change; strings, characters
 //   and comments are copied as they are,
 // - a line with a character the formatter doesn't know keeps its spacing.
@@ -17,6 +18,7 @@ interface Token {
     kind: Kind;
     text: string;
     space?: string; // a `//` comment: the spaces written before it
+    before: string; // the whitespace written before the token
 }
 
 // Longest first, so `+=` wins over `+`, `<<=` over `<<` and `...` over `.`.
@@ -35,7 +37,9 @@ const GENERIC = /^<(?:[\w&[\]:<>]|,\s*)+>/;
 
 // The leading whitespace of `line` as a number of compiler levels.
 export function levelOf(line: string): number {
-    const width = line.length - line.trimStart().length;
+    // the compiler reads a tab as TAB spaces
+    const lead = line.slice(0, line.length - line.trimStart().length);
+    const width = lead.replace(/\t/g, " ".repeat(TAB)).length;
     return Math.ceil(width / TAB);
 }
 
@@ -48,21 +52,67 @@ function scanQuoted(text: string, start: number): number {
     return Math.min(i + 1, text.length);
 }
 
+// `$"a {f("b")} c"`: the end of an interpolated string that starts at `start`
+// (the `$`). Inside `{ }` the code may hold strings of its own, so a `"` there
+// does not end it.
+function scanInterpolated(text: string, start: number): number {
+    let i = start + 2;
+    let depth = 0;
+    while (i < text.length) {
+        const c = text[i];
+        if (c === "\\") {
+            i += 2;
+            continue;
+        }
+        if (depth === 0) {
+            if (c === '"') {
+                return i + 1;
+            }
+            if (c === "{") {
+                depth++;
+            }
+            i++;
+            continue;
+        }
+        if (c === '"' || c === "'") {
+            i = scanQuoted(text, i);
+            continue;
+        }
+        if (c === "$" && text[i + 1] === '"') {
+            i = scanInterpolated(text, i);
+            continue;
+        }
+        if (c === "{") {
+            depth++;
+        } else if (c === "}") {
+            depth--;
+        }
+        i++;
+    }
+    return text.length;
+}
+
 // The tokens of one line's code (no leading whitespace), or undefined when the
 // line holds something the formatter doesn't know.
 function tokenize(code: string): Token[] | undefined {
     const tokens: Token[] = [];
     let i = 0;
+    let before = "";
+    const push = (token: Omit<Token, "before">): void => {
+        tokens.push({ ...token, before });
+        before = "";
+    };
     while (i < code.length) {
         const c = code[i] ?? "";
         if (c === " " || c === "\t") {
+            before += c;
             i++;
             continue;
         }
         const rest = code.slice(i);
         if (rest.startsWith("//")) {
             const space = /[ \t]*$/.exec(code.slice(0, i))?.[0] ?? "";
-            tokens.push({ kind: "comment", text: rest.trimEnd(), space });
+            push({ kind: "comment", text: rest.trimEnd(), space });
             break;
         }
         if (rest.startsWith("/*")) {
@@ -70,19 +120,26 @@ function tokenize(code: string): Token[] | undefined {
             if (end < 0) {
                 return undefined; // a block comment continues on the next lines
             }
-            tokens.push({ kind: "comment", text: code.slice(i, end + 2) });
+            push({ kind: "comment", text: code.slice(i, end + 2) });
             i = end + 2;
+            continue;
+        }
+        if (c === "$" && code[i + 1] === '"') {
+            const end = scanInterpolated(code, i);
+            push({ kind: "string", text: code.slice(i, end) });
+            i = end;
             continue;
         }
         if (c === '"' || c === "'") {
             const end = scanQuoted(code, i);
-            tokens.push({ kind: "string", text: code.slice(i, end) });
+            push({ kind: "string", text: code.slice(i, end) });
             i = end;
             continue;
         }
-        const number = /^\d(?:_?\d)*(?: \d{3}(?!\d))*(?:\.\d(?:_?\d)*(?: \d{3}(?!\d))*f?)?/.exec(rest);
+        // as the compiler reads it: 1_000.000_5  1 000.5  1_2e1_0  1_000u  1.5f16
+        const number = /^\d(?:_?\d)*(?: \d{3}(?!\d))*(?:\.\d(?:_?\d)*(?: \d{3}(?!\d))*)?(?:[eE][+-]?\d(?:_?\d)*(?: \d{3}(?!\d))*)?u?(?:f\d*)?/.exec(rest);
         if (number) {
-            tokens.push({ kind: "number", text: number[0] });
+            push({ kind: "number", text: number[0] });
             i += number[0].length;
             continue;
         }
@@ -90,13 +147,13 @@ function tokenize(code: string): Token[] | undefined {
         if (word) {
             // `Array<i32>` is one word, its comma spaces made one each
             const generic = GENERIC.exec(code.slice(i + word[0].length))?.[0] ?? "";
-            tokens.push({ kind: "word", text: word[0] + generic.replace(/,\s*/g, ", ") });
+            push({ kind: "word", text: word[0] + generic.replace(/,\s*/g, ", ") });
             i += word[0].length + generic.length;
             continue;
         }
         const operator = OPERATORS.find((op) => rest.startsWith(op));
         if (operator) {
-            tokens.push({ kind: operator === "..." ? "word" : "operator", text: operator });
+            push({ kind: operator === "..." ? "word" : "operator", text: operator });
             i += operator.length;
             continue;
         }
@@ -115,7 +172,7 @@ function tokenize(code: string): Token[] | undefined {
         if (!kind) {
             return undefined;
         }
-        tokens.push({ kind, text: c });
+        push({ kind, text: c });
         i++;
     }
     return tokens;
@@ -161,8 +218,9 @@ function gap(tokens: Token[], index: number): string {
     if (prev.text === "operator") {
         return " ";
     }
+    // `operator +(` is tight; `operator = (` keeps the space it was written with
     if (tokens[index - 2]?.text === "operator" && next.text === "(") {
-        return "";
+        return next.before === "" ? "" : " ";
     }
     // struct values: `{ x: 1, y: 2 }`; an empty one is `{}`
     if (next.text === "}") {
@@ -173,6 +231,10 @@ function gap(tokens: Token[], index: number): string {
     }
     if (next.kind === "comma" || next.kind === "colon" || next.kind === "close") {
         return "";
+    }
+    // `case fail(e):   return x` lines up with the arms around it: keep two spaces or more
+    if (prev.kind === "colon" && next.before.length >= 2) {
+        return next.before;
     }
     if (prev.kind === "comma" || prev.kind === "colon") {
         return " ";
@@ -244,12 +306,58 @@ interface FormattedLines {
     comment: boolean[]; // line i is a comment (// or part of a /* */ block)
 }
 
+// `x T = match f():` followed by arms written under `match` (STYLE.md):
+// where `match` sits in the raw and in the formatted header.
+interface Aligned {
+    rawIndent: number; // header indentation as written
+    rawColumn: number; // column of `match` as written
+    column: number; // column of `match` once formatted
+    caseIndent?: number; // indentation of the first arm as written
+}
+
+const MATCH_HEADER = /^(\s*)\S.*?=\s*(match)\b.*:\s*$/;
+
+function matchHeader(raw: string, formatted: string): Aligned | undefined {
+    const rawHit = MATCH_HEADER.exec(raw);
+    const hit = MATCH_HEADER.exec(formatted);
+    if (!rawHit || !hit || raw.includes("\t")) {
+        return undefined;
+    }
+    return {
+        rawIndent: rawHit[1]?.length ?? 0,
+        rawColumn: raw.search(/=\s*match\b/) + raw.slice(raw.search(/=\s*match\b/)).indexOf("match"),
+        column: formatted.search(/=\s*match\b/) + formatted.slice(formatted.search(/=\s*match\b/)).indexOf("match"),
+    };
+}
+
+// The arms of an aligned match keep lining up under `match` (and their bodies
+// keep their offset from the arm); undefined when the line is not one of them.
+function alignedLine(raw: string, block: Aligned): string | undefined {
+    const indent = raw.length - raw.trimStart().length;
+    if (raw.includes("\t") || indent <= block.rawIndent) {
+        return undefined;
+    }
+    if (block.caseIndent === undefined) {
+        if (!/^case\b/.test(raw.trimStart()) || indent !== block.rawColumn) {
+            return undefined;
+        }
+        block.caseIndent = indent;
+    }
+    const offset = indent - block.caseIndent;
+    if (offset !== 0 && offset < TAB) {
+        return undefined;
+    }
+    const code = formatLine(raw).trimStart();
+    return " ".repeat(block.column + offset) + code;
+}
+
 // Every line formatted on its own; lines inside a multi-line block comment
 // are kept exactly.
 function formatEachLine(input: string[]): FormattedLines {
     const lines: string[] = [];
     const comment: boolean[] = [];
     let inBlock = false;
+    let aligned: Aligned | undefined;
     for (const raw of input) {
         if (inBlock) {
             lines.push(raw.trimEnd());
@@ -258,15 +366,26 @@ function formatEachLine(input: string[]): FormattedLines {
             continue;
         }
         const opens = raw.lastIndexOf("/*");
-        if (opens >= 0 && raw.indexOf("*/", opens) < 0 && !isComment(raw)) {
+        // "/*/" opens a comment: look for the close after the opening "/*"
+        if (opens >= 0 && raw.indexOf("*/", opens + 2) < 0 && !isComment(raw)) {
             lines.push(raw.trimEnd());
             comment.push(raw.trimStart().startsWith("/*"));
             inBlock = true;
             continue;
         }
+        if (aligned && raw.trim() !== "") {
+            const arm = alignedLine(raw, aligned);
+            if (arm !== undefined) {
+                lines.push(arm);
+                comment.push(isComment(arm));
+                continue;
+            }
+            aligned = undefined;
+        }
         const line = formatLine(raw);
         lines.push(line);
         comment.push(isComment(line));
+        aligned = matchHeader(raw, line) ?? aligned;
     }
     return { lines, comment };
 }

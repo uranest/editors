@@ -23,8 +23,19 @@ import {
 } from "../../server/src/core/parser";
 import { lint, stage } from "../../server/src/services/compiler";
 
-// out/test/unit → the ura-lang repository (the extension lives in its _extension/)
-const REPO = path.resolve(__dirname, "../../../..");
+// the ura-lang repository: URA_REPO, or the first folder up with tests/ and bin/ura
+function findRepo(): string {
+    if (process.env.URA_REPO) {
+        return path.resolve(process.env.URA_REPO);
+    }
+    for (let dir = __dirname; dir !== path.dirname(dir); dir = path.dirname(dir)) {
+        if (fs.existsSync(path.join(dir, "tests")) && fs.existsSync(path.join(dir, "bin", "ura"))) {
+            return dir;
+        }
+    }
+    return path.resolve(__dirname, "../../../..");
+}
+const REPO = findRepo();
 // the compiler's recorded programs
 const RECORDED = [path.join(REPO, "tests")].filter((d) => fs.existsSync(d));
 const COMPILER = path.join(REPO, "bin", "ura");
@@ -32,7 +43,14 @@ const COMPILER = path.join(REPO, "bin", "ura");
 // every ```ura block of every tests/*.md, labelled "file.md #n"
 function recordedPrograms(): { label: string; source: string }[] {
     const programs: { label: string; source: string }[] = [];
-    for (const file of RECORDED.flatMap((dir) => fs.readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => path.join(dir, f)))) {
+    // tests/<nn-topic>/<name>.md, not the recorded .ucg.md / .llvm.md / .out.md
+    const sources = (dir: string): string[] =>
+        fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+            const full = path.join(dir, e.name);
+            if (e.isDirectory()) return sources(full);
+            return /^[^.]+\.md$/.test(e.name) ? [full] : [];
+        });
+    for (const file of RECORDED.flatMap(sources)) {
         const text = fs.readFileSync(file, "utf8");
         const blocks = text.match(/^```ura\n[\s\S]*?^```$/gm) ?? [];
         blocks.forEach((block, i) => {
@@ -149,9 +167,11 @@ function positionOf(source: string, needle: string, occurrence = 0): { line: num
 describe("functions", () => {
     test("every recorded test program parses and every fn / proto line is found", () => {
         const programs = recordedPrograms();
-        assert.ok(programs.length > 0, "no recorded programs found in src/tests or src/tests-old");
+        assert.ok(programs.length > 0, "no recorded programs found in tests/");
         for (const { label, source } of programs) {
-            const headers = source.split("\n").filter((l) => /^\s*(fn|proto)\s+[A-Za-z_]/.test(l)).length; // named headers
+            // headers with a parameter list, operators too: "fn main i32:" is an error program, no function
+            const header = /^\s*(?:pub\s+)?(?:(?:fn|proto)\s+[A-Za-z_]|operator\s*[^\s(]+\s*)[^(\n]*\(/;
+            const headers = source.split("\n").filter((l) => header.test(l)).length;
             assert.equal(analyze(source).functions.length, headers, label);
         }
     });
@@ -346,7 +366,7 @@ describe("compiler output", () => {
 
     test("positioned format", () => {
         assert.deepEqual(parseStderr("/tmp/x/input.ura:3:5: variable 'b' not found\n"), [
-            { message: "variable 'b' not found", line: 2, character: 4 },
+            { message: "variable 'b' not found", line: 2, character: 4, file: "/tmp/x/input.ura" },
         ]);
     });
 
@@ -366,6 +386,30 @@ describe("compiler output", () => {
                 character: 10,
                 length: 3,
                 help: "use fn main() i32:",
+                file: "/tmp/ura-lint-x/main.ura",
+            },
+        ]);
+    });
+
+    test("today's layout: the place on its own at line", () => {
+        const stderr = [
+            "\x1b[1m\x1b[0;31merror\x1b[0m: undeclared variable 'x'",
+            "at main.ura:2:12",
+            "  |",
+            "2 |     return x",
+            "  |            ^",
+            "\x1b[1m\x1b[0;36mhelp\x1b[0m: declare it first, like: x i32 = 0",
+            "\x1b[1m\x1b[0;31maborting\x1b[0m due to 1 error",
+            "",
+        ].join("\n");
+        assert.deepEqual(parseStderr(stderr), [
+            {
+                message: "undeclared variable 'x'",
+                file: "main.ura",
+                line: 1,
+                character: 11,
+                length: 1,
+                help: "declare it first, like: x i32 = 0",
             },
         ]);
     });
@@ -503,8 +547,9 @@ describe("use", () => {
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ura-stage-test-"));
         try {
             const read = project({ "/p/lib/m.ura": "fn m() i32:\n    return 1\n" });
-            const input = stage(dir, "/p/app/main.ura", 'use "../lib/m"\n', read);
+            const { input, root } = stage(dir, "/p/app/main.ura", 'use "../lib/m"\n', read);
             assert.equal(input, path.join(dir, "app", "main.ura"));
+            assert.equal(root, "/p");
             assert.equal(fs.readFileSync(input, "utf8"), 'use "../lib/m"\n');
             assert.equal(fs.readFileSync(path.join(dir, "lib", "m.ura"), "utf8"), "fn m() i32:\n    return 1\n");
         } finally {

@@ -19,8 +19,13 @@ const POSITIONED = /^(?:error:\s*)?(.*(?:\.ura|ura\.conf)):(\d+):(\d+):?\s*(.*)$
 const SNIPPET = /^\s*\d*\s*\|/;
 const UNDERLINE = /^\s*\|\s*(\^+)\s*$/;
 const HELP = /^help:\s*(.*)$/;
-// the compiler's last line, "error: aborting due to 2 errors": not a problem itself
-const ABORTING = /^error: aborting due to/;
+// the compiler's last line, "aborting due to 2 errors" (older: "error: aborting ..."): not a problem
+const ABORTING = /^(?:error:\s*)?aborting due to/;
+// today's layout puts the place on its own line:
+//     error: undeclared variable 'x'
+//     at main.ura:2:12
+const MESSAGE = /^error:\s*(.*)$/;
+const AT = /^at\s+(.*(?:\.ura|ura\.conf)):(\d+):(\d+)\s*$/;
 // what eprint prints: "<compiler file>:<line> <function> <message>"
 const COMPILER_SIDE = /^(\S+\.[ch]:\d+(?: \w+)?) (.*)$/;
 const SANITIZER = /==\d+==ERROR: (AddressSanitizer: .*)/;
@@ -38,6 +43,15 @@ export function parseStderr(stderr: string): Problem[] {
         if (!line.trim() || ABORTING.test(line)) {
             continue;
         }
+        // before POSITIONED: its .* would swallow the "at "
+        const at = AT.exec(line);
+        const owner = problems[problems.length - 1];
+        if (at && owner && owner.line === undefined) {
+            owner.file = at[1] ?? "";
+            owner.line = Number(at[2]) - 1;
+            owner.character = Number(at[3]) - 1;
+            continue;
+        }
         const positioned = POSITIONED.exec(line);
         if (positioned) {
             problems.push({
@@ -46,6 +60,11 @@ export function parseStderr(stderr: string): Problem[] {
                 line: Number(positioned[2]) - 1,
                 character: Number(positioned[3]) - 1,
             });
+            continue;
+        }
+        const message = MESSAGE.exec(line);
+        if (message) {
+            problems.push({ message: (message[1] ?? "").trim() });
             continue;
         }
         const compilerSide = COMPILER_SIDE.exec(line);

@@ -9,17 +9,37 @@ import * as path from "node:path";
 import { describe, test } from "node:test";
 import { formatDocument, formatLine, levelOf } from "../../server/src/core/format";
 
-// out/test/unit → the ura-lang repository (the extension lives in its _extension/)
-const REPO = path.resolve(__dirname, "../../../..");
+// the ura-lang repository: URA_REPO, else the first folder above this one
+// that holds tests/ and bin/ura (the extension sits in projects/apps/ or _extension/)
+function findRepo(): string {
+    if (process.env.URA_REPO) {
+        return path.resolve(process.env.URA_REPO);
+    }
+    for (let dir = __dirname; dir !== path.dirname(dir); dir = path.dirname(dir)) {
+        if (fs.existsSync(path.join(dir, "tests")) && fs.existsSync(path.join(dir, "bin", "ura"))) {
+            return dir;
+        }
+    }
+    return path.resolve(__dirname, "../../../..");
+}
+const REPO = findRepo();
 const COMPILER = path.join(REPO, "bin", "ura");
 const RECORDED = [path.join(REPO, "tests")];
 
 // every ```ura block of every recorded *.md, labelled "file.md #n"
 function recordedPrograms(): { label: string; source: string }[] {
     const programs: { label: string; source: string }[] = [];
-    for (const dir of RECORDED.filter((d) => fs.existsSync(d))) {
-        for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".md"))) {
-            const text = fs.readFileSync(path.join(dir, file), "utf8");
+    // tests/<nn-topic>/<topic>.md, one folder per topic
+    const files = (dir: string): string[] =>
+        fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+            const full = path.join(dir, entry.name);
+            return entry.isDirectory() ? files(full) : entry.name.endsWith(".md") ? [full] : [];
+        });
+    for (const root of RECORDED.filter((d) => fs.existsSync(d))) {
+        for (const full of files(root)) {
+            const dir = path.dirname(full);
+            const file = path.basename(full);
+            const text = fs.readFileSync(full, "utf8");
             const blocks = text.match(/^```ura\n[\s\S]*?^```$/gm) ?? [];
             blocks.forEach((block, i) => {
                 programs.push({
@@ -79,6 +99,16 @@ describe("formatter: inside a line", () => {
         ["c Color=Color::RED", "c Color = Color::RED"],
         ["WIDTH   i32 = 400", "WIDTH   i32 = 400"], // aligned columns stay
         ["x i32 = 1   // note", "x i32 = 1   // note"],
+        // interpolated strings stay one token, with strings inside their { }
+        ['say($"v{VERSION}")', 'say($"v{VERSION}")'],
+        ['x String = $"{a}-{f("b c", 1)}"', 'x String = $"{a}-{f("b c", 1)}"'],
+        ['say($"  {pad("listening", 10)}")', 'say($"  {pad("listening", 10)}")'],
+        ['s String = $"{g($"{x}")}"', 's String = $"{g($"{x}")}"'],
+        // `operator = (` keeps its space, `operator +(` stays tight
+        ["operator = (left &Task, right &Task):", "operator = (left &Task, right &Task):"],
+        // case arms lined up after the colon stay lined up
+        ["case fail(e):   return Promise::fail(e)", "case fail(e):   return Promise::fail(e)"],
+        ["case ok(got):   got", "case ok(got):   got"],
     ];
     for (const [input, expected] of cases) {
         test(JSON.stringify(input), () => {
@@ -96,6 +126,47 @@ describe("formatter: indentation keeps the compiler's levels", () => {
         assert.equal(formatLine("  x i32"), "    x i32");
         assert.equal(formatLine("\treturn 0"), "    return 0");
         assert.equal(formatLine("     y = 1"), "        y = 1");
+    });
+});
+
+describe("formatter: a match bound to a name keeps its arms under `match` (STYLE.md)", () => {
+    const format = (lines: string[]): string[] => formatDocument(lines.join("\n")).split("\n").slice(0, -1);
+
+    test("arms written under `match` stay there", () => {
+        const source = [
+            "fn read() Promise<Note>:",
+            "    id i32 = match store.insertId(title):",
+            "             case fail(e):   return Promise::fail(e)",
+            "             case pending(): return Promise::pending()",
+            "             case ok(got):   got",
+            "    return find(id)",
+        ];
+        assert.deepEqual(format(source), source);
+    });
+
+    test("arm bodies keep their offset from the arm", () => {
+        const source = [
+            "fn read(req &Http::Request) Promise<Json>:",
+            "    doc Json = match req.json():",
+            "               case fail(e):",
+            "                   return Promise::fail(e)",
+            "               case ok(got):",
+            "                   got",
+            "    return Promise::ok(doc)",
+        ];
+        assert.deepEqual(format(source), source);
+    });
+
+    test("arms follow `match` when the header's spacing changes", () => {
+        assert.deepEqual(
+            format(["fn f():", "    x i32=match g():", "          case ok(v): v", "    return"]),
+            ["fn f():", "    x i32 = match g():", "            case ok(v): v", "    return"],
+        );
+    });
+
+    test("arms indented by levels are left as levels", () => {
+        const source = ["fn f():", "    x i32 = match g():", "        case ok(v): v", "    return"];
+        assert.deepEqual(format(source), source);
     });
 });
 
@@ -161,6 +232,21 @@ describe("formatter: blank lines", () => {
         assert.equal(formatDocument(source), source);
     });
 
+    test("a block comment opening with /*/ runs to its real */", () => {
+        const source = "/*/ opens with slash star slash\n   and goes on until here */\nfn main() i32:\n    return 5\n";
+        assert.equal(formatDocument(source), source);
+    });
+
+    test("number literals stay whole: exponents and suffixes", () => {
+        const source = "fn main() i32:\n    y f64 = 1_2e1_0\n    u u32 = 1_000u\n    v u32 = 1 000u\n    h f16 = 1.5f16\n    return 0\n";
+        assert.equal(formatDocument(source), source);
+    });
+
+    test("a tab is one indent level, as the compiler reads it", () => {
+        const source = "fn main() i32:\n\tif 1 > 0:\n\t\treturn 1\n\treturn 0\n";
+        assert.equal(formatDocument(source), "fn main() i32:\n    if 1 > 0:\n        return 1\n    return 0\n");
+    });
+
     test("CRLF line endings are kept", () => {
         assert.equal(formatDocument("fn main() i32:\r\n  return 0\r\n"), "fn main() i32:\r\n    return 0\r\n");
     });
@@ -201,11 +287,16 @@ describe("formatter: on every recorded program", () => {
     test("the compiler produces the same IR before and after formatting", { skip: !fs.existsSync(COMPILER) }, () => {
         let compared = 0;
         for (const { label, source } of programs) {
+            const formatted = formatDocument(source);
+            const lines = (text: string) => text.split("\n").length;
+            if (/ura::line|\bassert\s*\(|\bpanic\s*\(|@run\b|@thread\b/.test(source) && lines(formatted) !== lines(source)) {
+                continue; // line numbers are compiled in (assert, @run job names): a blank line added by the formatter moves them, by design
+            }
             const before = compile(source);
             if (before === undefined) {
                 continue; // the current compiler doesn't support this program yet
             }
-            assert.equal(compile(formatDocument(source)), before, label);
+            assert.equal(compile(formatted), before, label);
             compared++;
         }
         assert.ok(compared > 0, "no recorded program compiled, nothing was compared");
