@@ -1,0 +1,5 @@
+{
+    "command": ["ura-lsp"],
+    "selector": "source.ura",
+    "schemes": ["file"]
+}

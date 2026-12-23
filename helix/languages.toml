@@ -1,0 +1,16 @@
+[[language]]
+name = "ura"
+scope = "source.ura"
+file-types = ["ura", "ura.lock"]
+comment-token = "//"
+block-comment-tokens = { start = "/*", end = "*/" }
+indent = { tab-width = 4, unit = "    " }
+language-servers = ["ura-lsp"]
+auto-format = false
+
+[[grammar]]
+name = "ura"
+source = { path = "../tree-sitter-ura" }
+
+[language-server.ura-lsp]
+command = "ura-lsp"

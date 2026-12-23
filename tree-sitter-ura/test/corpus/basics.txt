@@ -1,0 +1,75 @@
+===
+hello function
+===
+fn main() i32:
+    return 0
+
+---
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameters)
+    returns: (primitive_type)
+    (return_statement
+      (number))))
+
+===
+script and call
+===
+use "@/core"
+
+io::out("hi\n")
+
+---
+
+(source_file
+  (use_statement
+    (string
+      (string_content)))
+  (expression_statement
+    (call
+      function: (scoped_identifier
+        (identifier)
+        (identifier))
+      (string
+        (string_content)
+        (escape)
+        (string_content)))))
+
+===
+if else
+===
+fn main():
+    if ready:
+        io::out("open\n")
+    else:
+        io::out("closed\n")
+
+---
+
+(source_file
+  (function_definition
+    name: (identifier)
+    parameters: (parameters)
+    (if_statement
+      (identifier)
+      (expression_statement
+        (call
+          function: (scoped_identifier
+            (identifier)
+            (identifier))
+          (string
+            (string_content)
+            (escape)
+            (string_content))))
+      (else_clause
+        (expression_statement
+          (call
+            function: (scoped_identifier
+              (identifier)
+              (identifier))
+            (string
+              (string_content)
+              (escape)
+              (string_content))))))))

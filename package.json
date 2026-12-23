@@ -29,11 +29,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/uranest/ura",
-    "directory": "_extension"
+    "url": "https://github.com/uranest/editors"
   },
   "bugs": {
-    "url": "https://github.com/uranest/ura/issues"
+    "url": "https://github.com/uranest/editors/issues"
   },
   "scripts": {
     "vscode:prepublish": "tsc -b",

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE language SYSTEM "language.dtd">
+<language name="Ura" version="1" kateversion="5.0" section="Sources" extensions="*.ura;ura.lock" mimetype="text/x-ura" casesensitive="1">
+  <highlighting>
+    <list name="keywords"><item>False</item><item>True</item><item>and</item><item>argc</item><item>argv</item><item>as</item><item>assert</item><item>break</item><item>case</item><item>clean</item><item>cmd</item><item>continue</item><item>default</item><item>dep</item><item>elif</item><item>else</item><item>end</item><item>entry</item><item>enum</item><item>error</item><item>filename</item><item>fn</item><item>for</item><item>from</item><item>function</item><item>heap</item><item>if</item><item>in</item><item>is</item><item>isZero</item><item>line</item><item>link</item><item>main</item><item>match</item><item>memory_alloc</item><item>memory_copy</item><item>memory_free</item><item>mod</item><item>name</item><item>not</item><item>operator</item><item>or</item><item>path</item><item>proto</item><item>pub</item><item>return</item><item>run</item><item>script</item><item>sizeof</item><item>spec</item><item>struct</item><item>template</item><item>type</item><item>typeof</item><item>u</item><item>url</item><item>use</item><item>version</item><item>while</item></list>
+    <list name="types"><item>bool</item><item>char</item><item>f128</item><item>f16</item><item>f32</item><item>f64</item><item>f80</item><item>i1</item><item>i128</item><item>i16</item><item>i256</item><item>i32</item><item>i64</item><item>i8</item><item>u128</item><item>u16</item><item>u256</item><item>u32</item><item>u64</item><item>u8</item><item>unic</item><item>void</item></list>
+    <contexts>
+      <context name="Normal" attribute="Normal Text" lineEndContext="#stay">
+        <DetectSpaces />
+        <keyword attribute="Keyword" context="#stay" String="keywords" />
+        <keyword attribute="Data Type" context="#stay" String="types" />
+        <HlCStringChar attribute="String" context="#stay" />
+        <DetectChar attribute="String" context="String" char="&quot;" />
+        <Detect2Chars attribute="Comment" context="Comment" char="/" char1="/" />
+        <Detect2Chars attribute="Comment" context="BlockComment" char="/" char1="*" />
+        <Float attribute="Float" context="#stay" />
+        <Int attribute="Decimal" context="#stay" />
+      </context>
+      <context name="String" attribute="String" lineEndContext="#pop">
+        <DetectChar attribute="String" context="#pop" char="&quot;" />
+        <HlCStringChar attribute="String" context="#stay" />
+      </context>
+      <context name="Comment" attribute="Comment" lineEndContext="#pop" />
+      <context name="BlockComment" attribute="Comment" lineEndContext="#stay">
+        <Detect2Chars attribute="Comment" context="#pop" char="*" char1="/" />
+      </context>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal Text" defStyleNum="dsNormal" />
+      <itemData name="Keyword" defStyleNum="dsKeyword" />
+      <itemData name="Data Type" defStyleNum="dsDataType" />
+      <itemData name="String" defStyleNum="dsString" />
+      <itemData name="Comment" defStyleNum="dsComment" />
+      <itemData name="Decimal" defStyleNum="dsDecVal" />
+      <itemData name="Float" defStyleNum="dsFloat" />
+    </itemDatas>
+  </highlighting>
+  <general>
+    <comments>
+      <comment name="singleLine" start="//" />
+      <comment name="multiLine" start="/*" end="*/" />
+    </comments>
+    <keywords casesensitive="1" />
+  </general>
+</language>

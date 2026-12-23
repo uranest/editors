@@ -2,45 +2,63 @@
   <img src="icons/ura-icon.png" width="96" alt="Ura">
 </p>
 
-<h1 align="center">ura-extension</h1>
+<h1 align="center">editors</h1>
 
 <p align="center">
-  Editor support for the <a href="https://github.com/uranest/ura">Ura</a> language in VS Code and Cursor.<br>
-  Highlighting, formatting, navigation, compiler diagnostics, run and build.
+  Editor support for the <a href="https://github.com/uranest/ura">Ura</a> language.<br>
+  Highlighting, and the <code>ura-lsp</code> language server where the editor can start it.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.5.0-2F74E8" alt="version 0.5.0">
-  <img src="https://img.shields.io/badge/vscode-%5E1.95-555" alt="vscode">
   <img src="https://img.shields.io/badge/license-MIT-2F74E8" alt="MIT">
 </p>
 
-```
-  .ura
-    ├── grammar + snippets
-    ├── completion / hover / rename
-    ├── diagnostics from the real ura compiler
-    └── Run / Build
-```
+The VS Code and Cursor extension stays at the repo root. The other editors live in their own folders. `install.sh` and `install.ps1` copy those files into the usual config places.
 
-## Features
+## Editors
 
-| Area | What you get |
-|---|---|
-| Highlighting | keywords, types, structs, strings, numbers, comments, semantic tokens |
-| Format | 4-space indent, safe around strings and comments |
-| Completion | keywords, types, functions, fields after `x.` |
-| Hover / signature | fn and method signatures, struct fields, variable types |
-| Navigation | definition, references, rename, outline, workspace symbols |
-| Imports | follow `use "…"` and `use "@/…"` |
-| Diagnostics | `ura` on open and on save |
-| Commands | Run File, Build File |
+| Editor | Files | Language server |
+|---|---|---|
+| VS Code / Cursor | `client/`, `server/`, `syntaxes/`, `ura-lang-0.5.0.vsix` | built in |
+| Vim | `vim/` | no |
+| Neovim | `nvim/` | `ura-lsp` |
+| Emacs | `emacs/ura-mode.el` | `ura-lsp` through Eglot or lsp-mode |
+| Helix | `helix/languages.toml` | `ura-lsp` |
+| Zed | `zed/` | `ura-lsp` |
+| Sublime Text | `sublime/` | LSP package, `ura-lsp` |
+| Kate | `kate/` | `ura-lsp` |
+| Nano | `nano/ura.nanorc` | no |
+| Notepad++ | `notepad++/ura.udl.xml` | no |
+| JetBrains | `jetbrains/` TextMate bundle and LSP4IJ template | `ura-lsp` through LSP4IJ |
+| Visual Studio | `visual-studio/` TextMate files | no |
+
+`ura-lsp` is `lsp/ura-lsp` on Unix and `lsp/ura-lsp.cmd` on Windows. It needs Node and the language server unpacked from the VSIX.
+
+Marketplace publishing, Xcode, and Eclipse are out of scope.
 
 ## Install
 
 1. Install the [Ura compiler](https://github.com/uranest/ura) from [uranest.github.io/website](https://uranest.github.io/website) and put `ura` on `PATH`.
-2. The site installer installs this extension when `code` or `cursor` is present.
-3. Manual install from the site VSIX:
+2. From a checkout:
+
+```
+git clone https://github.com/uranest/editors
+cd editors
+sh install.sh
+```
+
+On Windows:
+
+```
+powershell -File install.ps1
+```
+
+Remove the files with `sh install.sh uninstall`.
+
+The site installer still fetches `config/editors.sh`. That script is this installer, kept at the old path.
+
+Manual VS Code install from the site VSIX:
 
 ```
 curl -fsSL -o ura-lang-0.5.0.vsix https://uranest.github.io/website/editors/vscode/ura-lang-0.5.0.vsix
@@ -48,14 +66,14 @@ code --install-extension ura-lang-0.5.0.vsix
 cursor --install-extension ura-lang-0.5.0.vsix
 ```
 
-Reload VS Code or Cursor after install.
+## VS Code and Cursor
 
-## Settings
+Highlighting, formatting, completion, hover, navigation, rename, compiler diagnostics, Run File and Build File.
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `ura.compilerPath` | `""` | Compiler path. Empty: `<workspace>/bin/ura` if it exists, else `ura` on `PATH`. |
-| `ura.lint.enable` | `true` | Compiler diagnostics on open/save. |
+| `ura.lint.enable` | `true` | Compiler diagnostics on open and on save. |
 
 `.ura` files use this extension as the default formatter, with format on save.
 
@@ -67,7 +85,12 @@ npm run build
 npm test
 make lint
 make test-e2e
+node scripts/gen.mjs
 ```
+
+`node scripts/gen.mjs` writes the Sublime, Kate, Notepad++, JetBrains and Visual Studio files from `syntaxes/ura.tmLanguage.json`, then packs `ura-editors.tar.gz` and `ura-editors.zip`.
+
+The tree-sitter grammar is `tree-sitter-ura/`. Generate and test it with the tree-sitter CLI.
 
 ## Architecture
 
@@ -90,11 +113,11 @@ syntaxes/  snippets/  language-configuration.json  icons/
 - [uranest/ura](https://github.com/uranest/ura)
 - [uranest.github.io/website](https://uranest.github.io/website)
 - [github.com/uranest](https://github.com/uranest)
-- [Atelier](https://github.com/mohammedhrima/booking)
-- [snake](https://github.com/mohammedhrima/snake)
-- [pacman](https://github.com/mohammedhrima/ura-pacman)
-- [tetris](https://github.com/mohammedhrima/tetris)
-- [raytracer](https://github.com/mohammedhrima/Raytracer)
+- [ura-booking](https://github.com/mohammedhrima/ura-booking)
+- [ura-snake](https://github.com/mohammedhrima/ura-snake)
+- [ura-pacman](https://github.com/mohammedhrima/ura-pacman)
+- [ura-tetris](https://github.com/mohammedhrima/ura-tetris)
+- [ura-raytracer](https://github.com/mohammedhrima/ura-raytracer)
 
 ## License
 

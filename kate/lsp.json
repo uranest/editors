@@ -1,0 +1,10 @@
+{
+    "servers": {
+        "ura": {
+            "command": ["ura-lsp"],
+            "url": "https://github.com/uranest/editors",
+            "highlightingModeRegex": "^Ura$",
+            "rootIndicationFileNames": ["ura.lock"]
+        }
+    }
+}

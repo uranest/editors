@@ -1,0 +1,15 @@
+#!/bin/sh
+# Start the Ura language server on stdio for Vim, Neovim, and Emacs.
+set -e
+ROOT="${URA_LSP_ROOT:-$HOME/.local/share/ura/lsp}"
+SERVER="$ROOT/extension/out/server/src/server.js"
+if [ ! -f "$SERVER" ]; then
+  echo "ura-lsp: missing $SERVER" >&2
+  exit 1
+fi
+if ! command -v node >/dev/null 2>&1; then
+  echo "ura-lsp: node is required" >&2
+  exit 1
+fi
+export NODE_PATH="$ROOT/extension/node_modules${NODE_PATH:+:$NODE_PATH}"
+exec node "$SERVER" --stdio

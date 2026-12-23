@@ -1,8 +1,17 @@
 node_modules
 out
 *.vsix
+.pack
+ura-editors.tar.gz
+ura-editors.zip
+tree-sitter-ura/src/parser.c
+tree-sitter-ura/src/grammar.json
+tree-sitter-ura/src/node-types.json
+tree-sitter-ura/src/tree_sitter
 .DS_Store
 .cursor/
+.vscode-test/
+PLAN.*
 adj-num
 adj-num3
 adj-str

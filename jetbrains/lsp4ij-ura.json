@@ -1,0 +1,11 @@
+{
+    "name": "ura-lsp",
+    "displayName": "Ura",
+    "fileTypeMappings": [
+        { "languageId": "ura", "patterns": ["*.ura", "ura.lock"] }
+    ],
+    "server": {
+        "command": "ura-lsp",
+        "args": []
+    }
+}

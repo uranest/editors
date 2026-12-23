@@ -1,0 +1,13 @@
+id = "ura"
+name = "Ura"
+version = "0.5.0"
+schema_version = 1
+
+[language_servers.ura-lsp]
+name = "Ura Language Server"
+languages = ["Ura"]
+
+[grammars.ura]
+repository = "https://github.com/uranest/editors"
+rev = "main"
+path = "tree-sitter-ura"

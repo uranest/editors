@@ -1,0 +1,14 @@
+## Syntax highlighting for the Ura language.
+syntax ura "\.ura$" "ura\.lock$"
+comment "//"
+
+color brightblue "\<(fn|proto|struct|enum|spec|mod|template|operator|pub|from|use|link|type)\>"
+color brightblue "\<(if|elif|else|while|for|in|break|continue|return|match|case|default|and|or|not|is|as)\>"
+color green "\<(bool|i1|char|unic|i8|i16|i32|i64|i128|i256|u8|u16|u32|u64|u128|u256|f16|f32|f64|f80|f128|void)\>"
+color yellow "\<(True|False)\>"
+color cyan "\<(sizeof|typeof|assert|clean|isZero|memory_alloc|memory_copy|memory_free)\>"
+color magenta "@(if|elif|else|end|error|name|version|main|entry|script|cmd|dep|url|path|heap|run)\>"
+color brightred ""(\\.|[^"])*"|'(\\.|[^'])*'"
+color brightyellow "\<[0-9][0-9_]*(\.[0-9_]+)?\>"
+color blue "//.*"
+color blue start="/\*" end="\*/"
