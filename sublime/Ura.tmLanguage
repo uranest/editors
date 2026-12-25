@@ -667,6 +667,12 @@
 </dict>
 <dict>
 <key>name</key>
+<string>keyword.operator.coalesce.ura</string>
+<key>match</key>
+<string>\?</string>
+</dict>
+<dict>
+<key>name</key>
 <string>keyword.operator.assignment.ura</string>
 <key>match</key>
 <string>=</string>

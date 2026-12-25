@@ -2,6 +2,7 @@
 // Word lists stay in sync with syntaxes/ura.tmLanguage.json.
 
 const PREC = {
+    coalesce: 0,
     or: 1,
     and: 2,
     bit_or: 3,
@@ -329,6 +330,7 @@ module.exports = grammar({
 
         binary_expression: $ => {
             const table = [
+                [PREC.coalesce, '?'],
                 [PREC.or, choice('or', '||')],
                 [PREC.and, choice('and', '&&')],
                 [PREC.bit_or, '|'],

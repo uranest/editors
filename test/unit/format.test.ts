@@ -68,6 +68,8 @@ describe("formatter: inside a line", () => {
         ["return(2+3)*4", "return (2 + 3) * 4"],
         ["fn main()i32 :", "fn main() i32:"],
         ["if a>3:n+=1", "if a > 3: n += 1"],
+        ["got?0", "got ? 0"],
+        ["a?b?c", "a ? b ? c"],
         ["if a>1 and a<10:", "if a > 1 and a < 10:"],
         ["return-x", "return -x"],
         ["u . a = r.b .x", "u.a = r.b.x"],

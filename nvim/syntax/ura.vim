@@ -63,7 +63,7 @@ syntax match uraNumber /\<\d\%(_\?\d\)*\%( \d\{3}\)*\>/
 
 " Reference marker, then the other operators.
 syntax match uraRef /\m\%(\w\|[\])&]\)\@<!&\ze[A-Za-z_&(]/
-syntax match uraOperator /\.\.\.\|+=\|-=\|\*=\|\/=\|%=\|<<=\|>>=\|&=\||=\|\^=\|==\|!=\|<=\|>=\|&&\|||\|<<\|>>\|+\|-\|\*\|\/\|%\|=\||\|&\|\^\|\~\|!\|<\|>/
+syntax match uraOperator /\.\.\.\|+=\|-=\|\*=\|\/=\|%=\|<<=\|>>=\|&=\||=\|\^=\|==\|!=\|<=\|>=\|&&\|||\|<<\|>>\|+\|-\|\*\|\/\|%\|=\||\|&\|\^\|\~\|!\|<\|>\|\?/
 
 highlight default link uraComment Comment
 highlight default link uraBlockComment Comment

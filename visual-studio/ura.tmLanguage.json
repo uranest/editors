@@ -436,6 +436,10 @@
           "match": "[+\\-*/%]"
         },
         {
+          "name": "keyword.operator.coalesce.ura",
+          "match": "\\?"
+        },
+        {
           "name": "keyword.operator.assignment.ura",
           "match": "="
         }
