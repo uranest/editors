@@ -233,6 +233,7 @@
         { "name": "keyword.operator.bitwise.ura", "match": "<<|>>|&|\\||\\^|~" },
         { "name": "keyword.operator.comparison.ura", "match": "<|>" },
         { "name": "keyword.operator.arithmetic.ura", "match": "[+\\-*/%]" },
+        { "name": "keyword.operator.coalesce.ura", "match": "\\?" },
         { "name": "keyword.operator.assignment.ura", "match": "=" }
       ]
     },

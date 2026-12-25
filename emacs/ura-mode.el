@@ -18,7 +18,8 @@
     ("\\_<\\(fn\\|proto\\)\\s-+\\([A-Za-z_][A-Za-z0-9_]*\\)"
      2 font-lock-function-name-face)
     ("\\_<\\(struct\\|enum\\|spec\\|mod\\|type\\)\\s-+\\([A-Za-z_][A-Za-z0-9_]*\\)"
-     2 font-lock-type-face)))
+     2 font-lock-type-face)
+    ("\\?" . font-lock-keyword-face)))
 
 (defvar ura-mode-syntax-table
   (let ((table (make-syntax-table)))
